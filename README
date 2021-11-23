@@ -1,4 +1,4 @@
-ttyMIDI is a GPL-licensed program that allows external serial devices to 
+ttyMIDI is a MIT-licensed program that allows external serial devices to 
 interface with the ALSA sequencer.
 
 
