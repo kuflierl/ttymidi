@@ -316,7 +316,7 @@ void write_midi_action_to_serial_port(snd_seq_t* seq_handle)
 				break;        
 
 			case SND_SEQ_EVENT_KEYPRESS: 
-				bytes[0] = 0x90 + ev->data.control.channel;
+				bytes[0] = 0xA0 + ev->data.control.channel;
 				bytes[1] = ev->data.note.note;
 				bytes[2] = ev->data.note.velocity;        
 				if (!arguments.silent && arguments.verbose) 
