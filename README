@@ -19,6 +19,7 @@ access. This can be done simply by following command:
 
 	sudo make install
 
+
 USAGE 
 
 First, you need an external device that can send MIDI commands through the
@@ -64,20 +65,19 @@ follow the specification described below, everything should work.
 
 Every MIDI command is sent through the serial port as 3 bytes.  The first byte
 contains the command type and channel.  After that, 2 parameter bytes are
-transmitted.  To simplify the decoding process, ttyMIDI does not support
-"running status", and it also forces every command into 3 bytes.  So even
-commands which only have 1 parameter must transmit byte #3 (transmitting a 0 in
-this case).  This is described in more details in the table below:
+transmitted.
+
+To simplify the decoding process, ttyMIDI does not support "running status".
 
 byte1       byte2                     byte3                     Command name
 
 0x80-0x8F   Key # (0-127)             Off Velocity (0-127)      Note OFF
-0x90-0x90   Key # (0-127)             On Velocity (0-127)       Note ON
-0xA0-0xA0   Key # (0-127)             Pressure (0-127)          Poly Key Pressure
-0xB0-0xB0   Control # (0-127)         Control Value (0-127)     Control Change
-0xC0-0xC0   Program # (0-127)         Not Used (send 0)         Program Change
-0xD0-0xD0   Pressure Value (0-127)    Not Used (send 0)         Mono Key Pressure (Channel Pressure)
-0xE0-0xE0   Range LSB (0-127)         Range MSB (0-127)         Pitch Bend
+0x90-0x9F   Key # (0-127)             On Velocity (0-127)       Note ON
+0xA0-0xAF   Key # (0-127)             Pressure (0-127)          Poly Key Pressure
+0xB0-0xBF   Control # (0-127)         Control Value (0-127)     Control Change
+0xC0-0xCF   Program # (0-127)         Not Used			        Program Change
+0xD0-0xDF   Pressure Value (0-127)    Not Used                  Mono Key Pressure (Channel Pressure)
+0xE0-0xEF   Range LSB (0-127)         Range MSB (0-127)         Pitch Bend
 
 Not implemented:
 0xF0-0xF0   Manufacturer's ID         Model ID                  System 

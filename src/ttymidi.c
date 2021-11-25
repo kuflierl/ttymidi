@@ -439,6 +439,8 @@ void* read_midi_from_serial_port(void* seq)
 
 		while (i < 3) {
 			read(serial, buf+i, 1);
+			
+			/* With small effort rewriting this routine to allow running status should be possible... */
 
 			if (buf[i] >> 7 != 0) {
 				/* Status byte received and will always be first bit!*/
