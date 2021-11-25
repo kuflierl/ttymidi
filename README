@@ -4,7 +4,7 @@ interface with the ALSA sequencer.
 
 COMPILATION
 
-The ttyMIDI source code is comprised of a single C file.  To compile it, just
+The ttyMIDI source code consists of a single C file.  To compile it, just
 run the following command:
 
 	make
@@ -53,7 +53,8 @@ back to the serial port. Before better documentation exists, check the header fi
 the ardumidi library to figure out how to read this data at the Arduino end.
 
 If you would like to use a GUI to connect your MIDI clients, there are many
-available.  One of my favorites is qjackctl.
+available. One of my favorites is qjackctl. For command line use, I prefer aconnect
+and aj-snapshot.
 
 
 TTYMIDI SPECIFICATION 
@@ -67,15 +68,13 @@ Every MIDI command is sent through the serial port as 3 bytes.  The first byte
 contains the command type and channel.  After that, 2 parameter bytes are
 transmitted.
 
-To simplify the decoding process, ttyMIDI does not support "running status".
-
 byte1       byte2                     byte3                     Command name
 
 0x80-0x8F   Key # (0-127)             Off Velocity (0-127)      Note OFF
 0x90-0x9F   Key # (0-127)             On Velocity (0-127)       Note ON
 0xA0-0xAF   Key # (0-127)             Pressure (0-127)          Poly Key Pressure
 0xB0-0xBF   Control # (0-127)         Control Value (0-127)     Control Change
-0xC0-0xCF   Program # (0-127)         Not Used			        Program Change
+0xC0-0xCF   Program # (0-127)         Not Used                  Program Change
 0xD0-0xDF   Pressure Value (0-127)    Not Used                  Mono Key Pressure (Channel Pressure)
 0xE0-0xEF   Range LSB (0-127)         Range MSB (0-127)         Pitch Bend
 

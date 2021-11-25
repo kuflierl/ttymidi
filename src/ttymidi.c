@@ -435,26 +435,31 @@ void* read_midi_from_serial_port(void* seq)
 		 * so let's align to the beginning of a midi command.
 		 */
 
+		/* We always assume first bit coming in is the first data bit (running status).
+		   If it will be a new status bit we will copy it to the beginning of
+		   the buffer later.
+		*/		
 		int i = 1;
 
 		while (i < 3) {
+		
+			/* This routine could use a total rewrite, but seems to work fine. */
+			
 			read(serial, buf+i, 1);
 			
-			/* With small effort rewriting this routine to allow running status should be possible... */
-
 			if (buf[i] >> 7 != 0) {
-				/* Status byte received and will always be first bit!*/
+				/* Status byte received. It will always be the first bit!*/
 				buf[0] = buf[i];
 				i = 1;
 			} else {
-				/* Data byte received */
+				/* Data byte was received. */
 				if (i == 2) {
-					/* It was 2nd data byte so we have a MIDI event
-					   process! */
+					/* We have a complete MIDI command in buffer. */
 					i = 3;
 				} else {
 					/* Lets figure out are we done or should we read one more byte. */
 					if ((buf[0] & 0xF0) == 0xC0 || (buf[0] & 0xF0) == 0xD0) {
+						/* We have a complete MIDI command in buffer. */
 						i = 3;
 					} else {
 						i = 2;
