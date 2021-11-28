@@ -53,20 +53,20 @@ back to the serial port. Before better documentation exists, check the header fi
 the ardumidi library to figure out how to read this data at the Arduino end.
 
 If you would like to use a GUI to connect your MIDI clients, there are many
-available. One of my favorites is qjackctl. For command line use, I prefer aconnect
-and aj-snapshot.
+available. One of my favorites is qjackctl.
+
+Command line users, please check aj-snapshot for storing and restoring connections.
 
 
-TTYMIDI SPECIFICATION 
+TTYMIDI MIDI SPECIFICATION 
 
-The message format expected by ttyMIDI is based on what I could gather about the
-MIDI specification online.  I tried to make it as similar as possible to the
-specification, but some differences exist.  The good news is that as long as you
-follow the specification described below, everything should work.
+The message format expected by ttyMIDI tries to implement MIDI protocol as closely as possible.
 
-Every MIDI command is sent through the serial port as 3 bytes.  The first byte
-contains the command type and channel.  After that, 2 parameter bytes are
-transmitted.
+For incoming serial data (TTY -> ALSA), all MIDI messages but sysex (0xF0/0xF7) are implemented.
+Serial input should support running status.
+
+For outgoing serial data (ALSA -> TTY), currently only voice category messages (0x80-0xEF) are supported.
+Serial output is not using running status.
 
 byte1       byte2                     byte3                     Command name
 
@@ -77,9 +77,6 @@ byte1       byte2                     byte3                     Command name
 0xC0-0xCF   Program # (0-127)         Not Used                  Program Change
 0xD0-0xDF   Pressure Value (0-127)    Not Used                  Mono Key Pressure (Channel Pressure)
 0xE0-0xEF   Range LSB (0-127)         Range MSB (0-127)         Pitch Bend
-
-Not implemented:
-0xF0-0xF0   Manufacturer's ID         Model ID                  System 
 
 Byte #1 is given as COMMAND + CHANNEL.  So, for example, 0xE3 is the Pitch Bend
 command (0xE0) for channel 4 (0x03).  
