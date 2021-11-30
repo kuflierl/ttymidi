@@ -64,7 +64,7 @@ static struct argp_option options[] = {
 	{ "quiet", 'q', 0, 0,
 	  "Don't produce any output, even when the print command is sent" },
 	{ "name", 'n', "NAME", 0,
-	  "Name of the Alsa MIDI client. Default = ttymidi" },
+	  "Name of the ALSA MIDI client. Default = ttymidi" },
 	{ 0 }
 };
 
@@ -161,7 +161,7 @@ void arg_set_defaults(arguments_t *arguments)
 	strncpy(arguments->name, name_tmp, MAX_DEV_STR_LEN);
 }
 
-const char *argp_program_version = "ttymidi 0.61";
+const char *argp_program_version = "ttymidi 0.62";
 static char doc[] =
 	"ttymidi - Connect serial port devices to ALSA MIDI programs.";
 static struct argp argp = { options, parse_opt, 0, doc };
@@ -274,9 +274,8 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 
      buf[0] --> operation/channel
      buf[1] --> param1
-     buf[2] --> param2        (param2 not transmitted on program change or key
-     press)
-*/
+     buf[2] --> param2 (param2 not transmitted on program change or key press)
+	*/
 
 	snd_seq_event_t ev;
 	snd_seq_ev_clear(&ev);
@@ -294,42 +293,42 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 	switch (operation) {
 	case 0x80:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
+			printf("Serial\t%02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
 			       buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_noteoff(&ev, channel, param1, param2);
 		break;
 
 	case 0x90:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
+			printf("Serial\t%02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
 			       buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_noteon(&ev, channel, param1, param2);
 		break;
 
 	case 0xA0:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
+			printf("Serial\t%02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
 			       buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_keypress(&ev, channel, param1, param2);
 		break;
 
 	case 0xB0:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x %02x\tController change\t%02u %03u %03u\n",
+			printf("Serial\t%02x %02x %02x\tController change\t%02u %03u %03u\n",
 			       buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_controller(&ev, channel, param1, param2);
 		break;
 
 	case 0xC0:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x\tProgram change\t\t%02u %03u\n",
+			printf("Serial\t%02x %02x\t\tProgram change\t\t%02u %03u\n",
 			       buf[0], buf[1], channel, param1);
 		snd_seq_ev_set_pgmchange(&ev, channel, param1);
 		break;
 
 	case 0xD0:
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x\tChannel pressure\t%02u %03u\n",
+			printf("Serial\t%02x %02x\t\tChannel pressure\t%02u %03u\n",
 			       buf[0], buf[1], channel, param1);
 		snd_seq_ev_set_chanpress(&ev, channel, param1);
 		break;
@@ -337,7 +336,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 	case 0xE0:
 		param1 = (param1 & 0x7F) + ((param2 & 0x7F) << 7);
 		if (!arguments.silent && arguments.verbose)
-			printf("Serial %02x %02x %02x\tPitch bend\t\t%02u %05i\n",
+			printf("Serial\t%02x %02x %02x\tPitch bend\t\t%02u %05i\n",
 			       buf[0], buf[1], buf[2], channel, param1);
 		snd_seq_ev_set_pitchbend(
 			&ev, channel,
@@ -353,7 +352,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 		case 0xF1:
 			(&ev)->type = SND_SEQ_EVENT_QFRAME;
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %02x %02x\tMTC Quarter Frame\t%01u %02u\n",
+				printf("Serial\t%02x %02x\t\tMTC Quarter Frame\t%01u %02u\n",
 				       buf[0], buf[1], (param1 & 0x70) >> 4,
 				       param1 & 0x0F);
 			ev.data.control.value = param1;
@@ -363,7 +362,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			param1 = (param1 & 0x7F) + ((param2 & 0x7F) << 7);
 			(&ev)->type = SND_SEQ_EVENT_SONGPOS;
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %02x %02x %02x\tSong Position\t\t%05i\n",
+				printf("Serial\t%02x %02x %02x\tSong Position\t\t%05i\n",
 				       buf[0], buf[1], buf[2], param1);
 			ev.data.control.value = param1;
 			break;
@@ -371,7 +370,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 		case 0xF3:
 			(&ev)->type = SND_SEQ_EVENT_SONGSEL;
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %02x %02x\tSong Select\t\t%03u\n",
+				printf("Serial\t%02x %02x\t\tSong Select\t\t%03u\n",
 				       buf[0], buf[1], param1);
 			ev.data.control.value = param1;
 			break;
@@ -379,7 +378,8 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			(&ev)->type = SND_SEQ_EVENT_TUNE_REQUEST;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tTune Request\n", buf[0]);
+				printf("Serial\t%02x\t\tTune Request\n",
+				       buf[0]);
 			break;
 
 			/* Realtime messages */
@@ -388,42 +388,44 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			(&ev)->type = SND_SEQ_EVENT_CLOCK;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tClock\n", buf[0]);
+				printf("Serial\t%02x\t\tClock\n", buf[0]);
 			break;
 
 		case 0xFA:
 			(&ev)->type = SND_SEQ_EVENT_START;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tStart\n", buf[0]);
+				printf("Serial\t%02x\t\tStart\n", buf[0]);
 			break;
 
 		case 0xFB:
 			(&ev)->type = SND_SEQ_EVENT_CONTINUE;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tContinue\n", buf[0]);
+				printf("Serial\t%02x\t\tContinue\n", buf[0]);
 			break;
 
 		case 0xFC:
 			(&ev)->type = SND_SEQ_EVENT_STOP;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tStop\n", buf[0]);
+				printf("Serial\t%02x\t\tStop\n", buf[0]);
 			break;
 
 		case 0xFE:
 			(&ev)->type = SND_SEQ_EVENT_SENSING;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tActive Sensing\n", buf[0]);
+				printf("Serial\t%02x\t\tActive Sensing\n",
+				       buf[0]);
 			break;
 
 		case 0xFF:
 			(&ev)->type = SND_SEQ_EVENT_RESET;
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
-				printf("Serial %x\tSystem Reset\n", buf[0]);
+				printf("Serial\t%02x\t\tSystem Reset\n",
+				       buf[0]);
 			break;
 		}
 		break;
@@ -453,9 +455,11 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			bytes[1] = ev->data.note.note;
 			bytes[2] = ev->data.note.velocity;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Note off           %03u %03u %03u\n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1], bytes[2]);
+				printf("ALSA\t%02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.channel,
+				       ev->data.note.note,
+				       ev->data.note.velocity);
 			break;
 
 		case SND_SEQ_EVENT_NOTEON:
@@ -463,9 +467,11 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			bytes[1] = ev->data.note.note;
 			bytes[2] = ev->data.note.velocity;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Note on            %03u %03u %03u\n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1], bytes[2]);
+				printf("ALSA\t%02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.channel,
+				       ev->data.note.note,
+				       ev->data.note.velocity);
 			break;
 
 		case SND_SEQ_EVENT_KEYPRESS:
@@ -473,9 +479,11 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			bytes[1] = ev->data.note.note;
 			bytes[2] = ev->data.note.velocity;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Pressure change    %03u %03u %03u\n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1], bytes[2]);
+				printf("ALSA\t%02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.channel,
+				       ev->data.note.note,
+				       ev->data.note.velocity);
 			break;
 
 		case SND_SEQ_EVENT_CONTROLLER:
@@ -483,27 +491,31 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			bytes[1] = ev->data.control.param;
 			bytes[2] = ev->data.control.value;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Controller change  %03u %03u %03u\n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1], bytes[2]);
+				printf("ALSA\t%02x %02x %02x\tController change\t%02u %03u %03u\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.channel,
+				       ev->data.control.param,
+				       ev->data.control.value);
 			break;
 
 		case SND_SEQ_EVENT_PGMCHANGE:
 			bytes[0] = 0xC0 + ev->data.control.channel;
 			bytes[1] = ev->data.control.value;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Program change     %03u %03u \n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1]);
+				printf("ALSA\t%02x %02x\t\tProgram Change\t\t%02u %03u\n",
+				       bytes[0], bytes[1],
+				       ev->data.control.channel,
+				       ev->data.control.value);
 			break;
 
 		case SND_SEQ_EVENT_CHANPRESS:
 			bytes[0] = 0xD0 + ev->data.control.channel;
 			bytes[1] = ev->data.control.value;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Channel change     %03u %03u \n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
-				       bytes[1]);
+				printf("ALSA\t%02x %02x\t\tChannel pressure\t%02u %03u\n",
+				       bytes[0], bytes[1],
+				       ev->data.control.channel,
+				       ev->data.control.value);
 			break;
 
 		case SND_SEQ_EVENT_PITCHBEND:
@@ -512,29 +524,123 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			bytes[1] = (int)ev->data.control.value & 0x7F;
 			bytes[2] = (int)ev->data.control.value >> 7;
 			if (!arguments.silent && arguments.verbose)
-				printf("Alsa    0x%x Pitch bend         %03u %5d\n",
-				       bytes[0] & 0xF0, bytes[0] & 0xF,
+				printf("ALSA\t%02x %02x %02x\tPitch bend\t\t%02u %05i\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.channel,
 				       ev->data.control.value);
 			break;
 
-		default:
+			/* System messages */
+
+		case SND_SEQ_EVENT_QFRAME:
+			bytes[0] = 0xF1;
+			bytes[1] = (int)ev->data.control.value;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x %02x\t\tMTC Quarter Frame\t%01u %02u\n",
+				       bytes[0], bytes[1],
+				       (ev->data.control.value & 0x70) >> 4,
+				       ev->data.control.value & 0x0F);
 			break;
+
+		case SND_SEQ_EVENT_SONGPOS:
+			bytes[0] = 0xF2;
+			bytes[1] = (int)ev->data.control.value & 0x7F;
+			bytes[2] = (int)ev->data.control.value >> 7;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x %02x %02x\tSong Position\t\t%05i\n",
+				       bytes[0], bytes[1], bytes[2],
+				       ev->data.control.value);
+			break;
+
+		case SND_SEQ_EVENT_SONGSEL:
+			bytes[0] = 0xF3;
+			bytes[1] = (int)ev->data.control.value;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x %02x\t\tSong Select\t\t%03u\n",
+				       bytes[0], bytes[1],
+				       ev->data.control.value);
+			break;
+
+		case SND_SEQ_EVENT_TUNE_REQUEST:
+			bytes[0] = 0xF6;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tTune Request\n",
+				       bytes[0]);
+			break;
+
+			/* Realtime messages */
+
+		case SND_SEQ_EVENT_CLOCK:
+			bytes[0] = 0xF8;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tClock\n", bytes[0]);
+			break;
+
+		case SND_SEQ_EVENT_START:
+			bytes[0] = 0xFA;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tStart\n", bytes[0]);
+			break;
+
+		case SND_SEQ_EVENT_CONTINUE:
+			bytes[0] = 0xFB;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tContinue\n", bytes[0]);
+			break;
+
+		case SND_SEQ_EVENT_STOP:
+			bytes[0] = 0xFC;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tStop\n", bytes[0]);
+			break;
+
+		case SND_SEQ_EVENT_SENSING:
+			bytes[0] = 0xFE;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tActive Sensing\n",
+				       bytes[0]);
+			break;
+
+		case SND_SEQ_EVENT_RESET:
+			bytes[0] = 0xFF;
+			if (!arguments.silent && arguments.verbose)
+				printf("ALSA\t%02x\t\tSystem Reset\n",
+				       bytes[0]);
+			break;
+
+		default:
+			if (!arguments.silent) {
+				printf("ALSA\t\t\tUnsupported MIDI message\n");
+				break;
+			}
 		}
 
 		bytes[1] = (bytes[1] & 0x7F);
 
 		switch (ev->type) {
+		case SND_SEQ_EVENT_TUNE_REQUEST:
+		case SND_SEQ_EVENT_CLOCK:
+		case SND_SEQ_EVENT_START:
+		case SND_SEQ_EVENT_CONTINUE:
+		case SND_SEQ_EVENT_STOP:
+		case SND_SEQ_EVENT_SENSING:
+		case SND_SEQ_EVENT_RESET:
+			write(serial, bytes, 1);
+			break;
+		case SND_SEQ_EVENT_PGMCHANGE:
+		case SND_SEQ_EVENT_CHANPRESS:
+		case SND_SEQ_EVENT_QFRAME:
+		case SND_SEQ_EVENT_SONGSEL:
+			write(serial, bytes, 2);
+			break;
 		case SND_SEQ_EVENT_NOTEOFF:
 		case SND_SEQ_EVENT_NOTEON:
 		case SND_SEQ_EVENT_KEYPRESS:
 		case SND_SEQ_EVENT_CONTROLLER:
 		case SND_SEQ_EVENT_PITCHBEND:
+		case SND_SEQ_EVENT_SONGPOS:
 			bytes[2] = (bytes[2] & 0x7F);
 			write(serial, bytes, 3);
-			break;
-		case SND_SEQ_EVENT_PGMCHANGE:
-		case SND_SEQ_EVENT_CHANPRESS:
-			write(serial, bytes, 2);
 			break;
 		}
 
@@ -635,7 +741,7 @@ void *read_midi_from_serial_port(void *seq)
 
 			if (d < 0) {
 				if (!arguments.silent) {
-					printf("Serial %02x\tUnsupported MIDI message status.\n",
+					printf("Serial\t%02x\t\tUnsupported MIDI message\n",
 					       buf[0]);
 				}
 				i = 0;

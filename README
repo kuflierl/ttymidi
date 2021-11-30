@@ -55,17 +55,15 @@ the ardumidi library to figure out how to read this data at the Arduino end.
 If you would like to use a GUI to connect your MIDI clients, there are many
 available. One of my favorites is qjackctl.
 
-Command line users, please check aj-snapshot for storing and restoring connections.
+Command line users should check aj-snapshot for storing and restoring connections.
 
 
 TTYMIDI MIDI SPECIFICATION 
 
 The message format expected by ttyMIDI tries to implement MIDI protocol as closely as possible.
 
-For incoming serial data (TTY -> ALSA), all MIDI messages but sysex (0xF0/0xF7) are implemented.
+All MIDI messages but sysex (0xF0/0xF7) are implemented.
 Serial input should support running status.
-
-For outgoing serial data (ALSA -> TTY), currently only voice category messages (0x80-0xEF) are supported.
 Serial output is not using running status.
 
 byte1       byte2                     byte3                     Command name
