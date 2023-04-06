@@ -447,205 +447,208 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 	unsigned char bytes[] = { 0x00, 0x00, 0xFF };
 
 	do {
-		snd_seq_event_input(seq_handle, &ev);
+		
+		if (snd_seq_event_input(seq_handle, &ev) > 0) {
+			
+			switch (ev->type) {
+			case SND_SEQ_EVENT_NOTEOFF:
+				bytes[0] = 0x80 + ev->data.control.channel;
+				bytes[1] = ev->data.note.note;
+				bytes[2] = ev->data.note.velocity;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.channel,
+						   ev->data.note.note,
+						   ev->data.note.velocity);
+				break;
 
-		switch (ev->type) {
-		case SND_SEQ_EVENT_NOTEOFF:
-			bytes[0] = 0x80 + ev->data.control.channel;
-			bytes[1] = ev->data.note.note;
-			bytes[2] = ev->data.note.velocity;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.channel,
-				       ev->data.note.note,
-				       ev->data.note.velocity);
-			break;
+			case SND_SEQ_EVENT_NOTEON:
+				bytes[0] = 0x90 + ev->data.control.channel;
+				bytes[1] = ev->data.note.note;
+				bytes[2] = ev->data.note.velocity;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.channel,
+						   ev->data.note.note,
+						   ev->data.note.velocity);
+				break;
 
-		case SND_SEQ_EVENT_NOTEON:
-			bytes[0] = 0x90 + ev->data.control.channel;
-			bytes[1] = ev->data.note.note;
-			bytes[2] = ev->data.note.velocity;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.channel,
-				       ev->data.note.note,
-				       ev->data.note.velocity);
-			break;
+			case SND_SEQ_EVENT_KEYPRESS:
+				bytes[0] = 0xA0 + ev->data.control.channel;
+				bytes[1] = ev->data.note.note;
+				bytes[2] = ev->data.note.velocity;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.channel,
+						   ev->data.note.note,
+						   ev->data.note.velocity);
+				break;
 
-		case SND_SEQ_EVENT_KEYPRESS:
-			bytes[0] = 0xA0 + ev->data.control.channel;
-			bytes[1] = ev->data.note.note;
-			bytes[2] = ev->data.note.velocity;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.channel,
-				       ev->data.note.note,
-				       ev->data.note.velocity);
-			break;
+			case SND_SEQ_EVENT_CONTROLLER:
+				bytes[0] = 0xB0 + ev->data.control.channel;
+				bytes[1] = ev->data.control.param;
+				bytes[2] = ev->data.control.value;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tController change\t%02u %03u %03u\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.channel,
+						   ev->data.control.param,
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_CONTROLLER:
-			bytes[0] = 0xB0 + ev->data.control.channel;
-			bytes[1] = ev->data.control.param;
-			bytes[2] = ev->data.control.value;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tController change\t%02u %03u %03u\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.channel,
-				       ev->data.control.param,
-				       ev->data.control.value);
-			break;
+			case SND_SEQ_EVENT_PGMCHANGE:
+				bytes[0] = 0xC0 + ev->data.control.channel;
+				bytes[1] = ev->data.control.value;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x\t\tProgram Change\t\t%02u %03u\n",
+						   bytes[0], bytes[1],
+						   ev->data.control.channel,
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_PGMCHANGE:
-			bytes[0] = 0xC0 + ev->data.control.channel;
-			bytes[1] = ev->data.control.value;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x\t\tProgram Change\t\t%02u %03u\n",
-				       bytes[0], bytes[1],
-				       ev->data.control.channel,
-				       ev->data.control.value);
-			break;
+			case SND_SEQ_EVENT_CHANPRESS:
+				bytes[0] = 0xD0 + ev->data.control.channel;
+				bytes[1] = ev->data.control.value;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x\t\tChannel pressure\t%02u %03u\n",
+						   bytes[0], bytes[1],
+						   ev->data.control.channel,
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_CHANPRESS:
-			bytes[0] = 0xD0 + ev->data.control.channel;
-			bytes[1] = ev->data.control.value;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x\t\tChannel pressure\t%02u %03u\n",
-				       bytes[0], bytes[1],
-				       ev->data.control.channel,
-				       ev->data.control.value);
-			break;
+			case SND_SEQ_EVENT_PITCHBEND:
+				bytes[0] = 0xE0 + ev->data.control.channel;
+				ev->data.control.value += 8192;
+				bytes[1] = (int)ev->data.control.value & 0x7F;
+				bytes[2] = (int)ev->data.control.value >> 7;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tPitch bend\t\t%02u %05i\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.channel,
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_PITCHBEND:
-			bytes[0] = 0xE0 + ev->data.control.channel;
-			ev->data.control.value += 8192;
-			bytes[1] = (int)ev->data.control.value & 0x7F;
-			bytes[2] = (int)ev->data.control.value >> 7;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tPitch bend\t\t%02u %05i\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.channel,
-				       ev->data.control.value);
-			break;
+				/* System messages */
 
-			/* System messages */
+			case SND_SEQ_EVENT_QFRAME:
+				bytes[0] = 0xF1;
+				bytes[1] = (int)ev->data.control.value;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x\t\tMTC Quarter Frame\t%01u %02u\n",
+						   bytes[0], bytes[1],
+						   (ev->data.control.value & 0x70) >> 4,
+						   ev->data.control.value & 0x0F);
+				break;
 
-		case SND_SEQ_EVENT_QFRAME:
-			bytes[0] = 0xF1;
-			bytes[1] = (int)ev->data.control.value;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x\t\tMTC Quarter Frame\t%01u %02u\n",
-				       bytes[0], bytes[1],
-				       (ev->data.control.value & 0x70) >> 4,
-				       ev->data.control.value & 0x0F);
-			break;
+			case SND_SEQ_EVENT_SONGPOS:
+				bytes[0] = 0xF2;
+				bytes[1] = (int)ev->data.control.value & 0x7F;
+				bytes[2] = (int)ev->data.control.value >> 7;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x %02x\tSong Position\t\t%05i\n",
+						   bytes[0], bytes[1], bytes[2],
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_SONGPOS:
-			bytes[0] = 0xF2;
-			bytes[1] = (int)ev->data.control.value & 0x7F;
-			bytes[2] = (int)ev->data.control.value >> 7;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x %02x\tSong Position\t\t%05i\n",
-				       bytes[0], bytes[1], bytes[2],
-				       ev->data.control.value);
-			break;
+			case SND_SEQ_EVENT_SONGSEL:
+				bytes[0] = 0xF3;
+				bytes[1] = (int)ev->data.control.value;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x %02x\t\tSong Select\t\t%03u\n",
+						   bytes[0], bytes[1],
+						   ev->data.control.value);
+				break;
 
-		case SND_SEQ_EVENT_SONGSEL:
-			bytes[0] = 0xF3;
-			bytes[1] = (int)ev->data.control.value;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x %02x\t\tSong Select\t\t%03u\n",
-				       bytes[0], bytes[1],
-				       ev->data.control.value);
-			break;
+			case SND_SEQ_EVENT_TUNE_REQUEST:
+				bytes[0] = 0xF6;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tTune Request\n",
+						   bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_TUNE_REQUEST:
-			bytes[0] = 0xF6;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tTune Request\n",
-				       bytes[0]);
-			break;
+				/* Realtime messages */
 
-			/* Realtime messages */
+			case SND_SEQ_EVENT_CLOCK:
+				bytes[0] = 0xF8;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tClock\n", bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_CLOCK:
-			bytes[0] = 0xF8;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tClock\n", bytes[0]);
-			break;
+			case SND_SEQ_EVENT_START:
+				bytes[0] = 0xFA;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tStart\n", bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_START:
-			bytes[0] = 0xFA;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tStart\n", bytes[0]);
-			break;
+			case SND_SEQ_EVENT_CONTINUE:
+				bytes[0] = 0xFB;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tContinue\n", bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_CONTINUE:
-			bytes[0] = 0xFB;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tContinue\n", bytes[0]);
-			break;
+			case SND_SEQ_EVENT_STOP:
+				bytes[0] = 0xFC;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tStop\n", bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_STOP:
-			bytes[0] = 0xFC;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tStop\n", bytes[0]);
-			break;
+			case SND_SEQ_EVENT_SENSING:
+				bytes[0] = 0xFE;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tActive Sensing\n",
+						   bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_SENSING:
-			bytes[0] = 0xFE;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tActive Sensing\n",
-				       bytes[0]);
-			break;
+			case SND_SEQ_EVENT_RESET:
+				bytes[0] = 0xFF;
+				if (!arguments.silent && arguments.verbose)
+					printf("ALSA\t%02x\t\tSystem Reset\n",
+						   bytes[0]);
+				break;
 
-		case SND_SEQ_EVENT_RESET:
-			bytes[0] = 0xFF;
-			if (!arguments.silent && arguments.verbose)
-				printf("ALSA\t%02x\t\tSystem Reset\n",
-				       bytes[0]);
-			break;
+			default:
+				if (!arguments.silent) {
+					printf("ALSA\t\t\tUnsupported message\t%i\n",ev->type);
+					break;
+				}
+			}
 
-		default:
-			if (!arguments.silent) {
-				printf("ALSA\t\t\tUnsupported MIDI message\n");
+			snd_seq_free_event(ev);
+
+			bytes[1] = (bytes[1] & 0x7F);
+			
+			int r = 0;
+
+			switch (ev->type) {
+			case SND_SEQ_EVENT_TUNE_REQUEST:
+			case SND_SEQ_EVENT_CLOCK:
+			case SND_SEQ_EVENT_START:
+			case SND_SEQ_EVENT_CONTINUE:
+			case SND_SEQ_EVENT_STOP:
+			case SND_SEQ_EVENT_SENSING:
+			case SND_SEQ_EVENT_RESET:
+				write(serial, bytes, 1);
+				break;
+			case SND_SEQ_EVENT_PGMCHANGE:
+			case SND_SEQ_EVENT_CHANPRESS:
+			case SND_SEQ_EVENT_QFRAME:
+			case SND_SEQ_EVENT_SONGSEL:
+				write(serial, bytes, 2);
+				break;
+			case SND_SEQ_EVENT_NOTEOFF:
+			case SND_SEQ_EVENT_NOTEON:
+			case SND_SEQ_EVENT_KEYPRESS:
+			case SND_SEQ_EVENT_CONTROLLER:
+			case SND_SEQ_EVENT_PITCHBEND:
+			case SND_SEQ_EVENT_SONGPOS:
+				bytes[2] = (bytes[2] & 0x7F);
+				write(serial, bytes, 3);
 				break;
 			}
-		}
-
-		bytes[1] = (bytes[1] & 0x7F);
-
-		switch (ev->type) {
-		case SND_SEQ_EVENT_TUNE_REQUEST:
-		case SND_SEQ_EVENT_CLOCK:
-		case SND_SEQ_EVENT_START:
-		case SND_SEQ_EVENT_CONTINUE:
-		case SND_SEQ_EVENT_STOP:
-		case SND_SEQ_EVENT_SENSING:
-		case SND_SEQ_EVENT_RESET:
-			write(serial, bytes, 1);
-			break;
-		case SND_SEQ_EVENT_PGMCHANGE:
-		case SND_SEQ_EVENT_CHANPRESS:
-		case SND_SEQ_EVENT_QFRAME:
-		case SND_SEQ_EVENT_SONGSEL:
-			write(serial, bytes, 2);
-			break;
-		case SND_SEQ_EVENT_NOTEOFF:
-		case SND_SEQ_EVENT_NOTEON:
-		case SND_SEQ_EVENT_KEYPRESS:
-		case SND_SEQ_EVENT_CONTROLLER:
-		case SND_SEQ_EVENT_PITCHBEND:
-		case SND_SEQ_EVENT_SONGPOS:
-			bytes[2] = (bytes[2] & 0x7F);
-			write(serial, bytes, 3);
-			break;
-		}
-
-		snd_seq_free_event(ev);
-
+		} 
 	} while (snd_seq_event_input_pending(seq_handle, 0) > 0);
 }
 
@@ -660,6 +663,8 @@ void *read_midi_from_alsa(void *seq)
 	npfd = snd_seq_poll_descriptors_count(seq_handle, POLLIN);
 	pfd = (struct pollfd *)alloca(npfd * sizeof(struct pollfd));
 	snd_seq_poll_descriptors(seq_handle, pfd, npfd, POLLIN);
+
+	//printf("%lu\n",snd_seq_get_input_buffer_size(seq_handle));
 
 	while (run) {
 		if (poll(pfd, npfd, 100) > 0) {
@@ -804,7 +809,7 @@ int main(int argc, char **argv)
 		CREAD    : enable receiving characters
 	*/
 	newtio.c_cflag =
-		arguments.baudrate | CS8 | CLOCAL | CREAD; // CRTSCTS removed
+		arguments.baudrate | CS8 | CLOCAL | CREAD ; // | CRTSCTS; // removed
 
 	/*
 		IGNPAR  : ignore bytes with parity errors
