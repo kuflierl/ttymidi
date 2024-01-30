@@ -37,7 +37,7 @@ SOFTWARE.
 #include <termios.h>
 // Linux-specific
 #include <asm/ioctls.h>
-#include <linux/ioctl.h>
+#include <sys/ioctl.h>
 #include <linux/serial.h>
 
 #define FALSE 0
@@ -54,35 +54,37 @@ int port_out_id;
 // Program options
 
 static struct argp_option options[] = {
-	{ "serialdevice", 's', "DEV", 0,
-	  "Serial device to use. Default = /dev/ttyUSB0" },
-	{ "baudrate", 'b', "BAUD", 0,
-	  "Serial port baud rate. Default = 115200" },
-	{ "verbose", 'v', 0, 0, "For debugging: Produce verbose output" },
-	{ "printonly", 'p', 0, 0,
-	  "Super debugging: Print values read from serial -- and do nothing else" },
-	{ "quiet", 'q', 0, 0,
-	  "Don't produce any output, even when the print command is sent" },
-	{ "name", 'n', "NAME", 0,
-	  "Name of the ALSA MIDI client. Default = ttymidi" },
-	{ 0 }
-};
+	{"serialdevice", 's', "DEV", 0,
+	 "Serial device to use. Default = /dev/ttyUSB0"},
+	{"baudrate", 'b', "BAUD", 0,
+	 "Serial port baud rate. Default = 115200"},
+	{"verbose", 'v', 0, 0, "For debugging: Produce verbose output"},
+	{"printonly", 'p', 0, 0,
+	 "Super debugging: Print values read from serial -- and do nothing else"},
+	{"quiet", 'q', 0, 0,
+	 "Don't produce any output, even when the print command is sent"},
+	{"name", 'n', "NAME", 0,
+	 "Name of the ALSA MIDI client. Default = ttymidi"},
+	{0}};
 
-typedef struct _arguments {
+typedef struct _arguments
+{
 	int silent, verbose, printonly;
 	char serialdevice[MAX_DEV_STR_LEN];
 	int baudrate;
+	int alt_baudrate;
 	char name[MAX_DEV_STR_LEN];
 } arguments_t;
 
 static error_t parse_opt(int key, char *arg, struct argp_state *state)
 {
 	/* Get the input argument from argp_parse, which we
-     know is a pointer to our arguments structure. */
+	 know is a pointer to our arguments structure. */
 	arguments_t *arguments = state->input;
 	int baud_temp;
 
-	switch (key) {
+	switch (key)
+	{
 	case 'p':
 		arguments->printonly = 1;
 		break;
@@ -107,34 +109,46 @@ static error_t parse_opt(int key, char *arg, struct argp_state *state)
 			break;
 		baud_temp = strtol(arg, NULL, 0);
 		if (baud_temp != EINVAL && baud_temp != ERANGE)
-			switch (baud_temp) {
+			switch (baud_temp)
+			{
 			case 1200:
 				arguments->baudrate = B1200;
+				arguments->alt_baudrate = 0;
 				break;
 			case 2400:
 				arguments->baudrate = B2400;
+				arguments->alt_baudrate = 0;
 				break;
 			case 4800:
 				arguments->baudrate = B4800;
+				arguments->alt_baudrate = 0;
 				break;
 			case 9600:
 				arguments->baudrate = B9600;
+				arguments->alt_baudrate = 0;
 				break;
 			case 19200:
 				arguments->baudrate = B19200;
+				arguments->alt_baudrate = 0;
 				break;
 			case 38400:
 				arguments->baudrate = B38400;
+				arguments->alt_baudrate = 0;
 				break;
 			case 57600:
 				arguments->baudrate = B57600;
+				arguments->alt_baudrate = 0;
 				break;
 			case 115200:
 				arguments->baudrate = B115200;
+				arguments->alt_baudrate = 0;
+				break;
+			case 31250:
+				arguments->baudrate = B38400;
+				arguments->alt_baudrate = 31250;
 				break;
 			default:
-				printf("Baud rate %i is not supported.\n",
-				       baud_temp);
+				printf("Baud rate %i is not supported.\n", baud_temp);
 				exit(1);
 			}
 
@@ -164,7 +178,7 @@ void arg_set_defaults(arguments_t *arguments)
 const char *argp_program_version = "ttymidi 0.62";
 static char doc[] =
 	"ttymidi - Connect serial port devices to ALSA MIDI programs.";
-static struct argp argp = { options, parse_opt, 0, doc };
+static struct argp argp = {options, parse_opt, 0, doc};
 arguments_t arguments;
 
 void exit_cli(int sig)
@@ -178,7 +192,8 @@ void exit_cli(int sig)
 
 int dataBits(unsigned char status)
 {
-	switch (status & 0xF0) {
+	switch (status & 0xF0)
+	{
 	case 0x80: // note off
 	case 0x90: // note on
 	case 0xA0: // key pressure
@@ -191,7 +206,8 @@ int dataBits(unsigned char status)
 		return 1;
 		break;
 	case 0xF0:
-		switch (status) {
+		switch (status)
+		{
 		case 0xF1:
 		case 0xF3:
 			return 1;
@@ -223,7 +239,8 @@ int open_seq(snd_seq_t **seq)
 	int port_out_id,
 		port_in_id; // actually port_in_id is not needed nor used anywhere
 
-	if (snd_seq_open(seq, "default", SND_SEQ_OPEN_DUPLEX, 0) < 0) {
+	if (snd_seq_open(seq, "default", SND_SEQ_OPEN_DUPLEX, 0) < 0)
+	{
 		fprintf(stderr, "Error opening ALSA sequencer.\n");
 		exit(1);
 	}
@@ -231,16 +248,18 @@ int open_seq(snd_seq_t **seq)
 	snd_seq_set_client_name(*seq, arguments.name);
 
 	if ((port_out_id = snd_seq_create_simple_port(
-		     *seq, "MIDI out",
-		     SND_SEQ_PORT_CAP_READ | SND_SEQ_PORT_CAP_SUBS_READ,
-		     SND_SEQ_PORT_TYPE_APPLICATION)) < 0) {
+			 *seq, "MIDI out",
+			 SND_SEQ_PORT_CAP_READ | SND_SEQ_PORT_CAP_SUBS_READ,
+			 SND_SEQ_PORT_TYPE_APPLICATION)) < 0)
+	{
 		fprintf(stderr, "Error creating sequencer port.\n");
 	}
 
 	if ((port_in_id = snd_seq_create_simple_port(
-		     *seq, "MIDI in",
-		     SND_SEQ_PORT_CAP_WRITE | SND_SEQ_PORT_CAP_SUBS_WRITE,
-		     SND_SEQ_PORT_TYPE_APPLICATION)) < 0) {
+			 *seq, "MIDI in",
+			 SND_SEQ_PORT_CAP_WRITE | SND_SEQ_PORT_CAP_SUBS_WRITE,
+			 SND_SEQ_PORT_TYPE_APPLICATION)) < 0)
+	{
 		fprintf(stderr, "Error creating sequencer port.\n");
 	}
 
@@ -250,31 +269,31 @@ int open_seq(snd_seq_t **seq)
 void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 {
 	/*
-     MIDI COMMANDS
-     -------------------------------------------------------------------
-     name                 status      param 1          param 2
-     -------------------------------------------------------------------
-     note off             0x80+C       key #            velocity
-     note on              0x90+C       key #            velocity
-     poly key pressure    0xA0+C       key #            pressure value
-     control change       0xB0+C       control #        control value
-     program change       0xC0+C       program #        --
-     mono key pressure    0xD0+C       pressure value   --
-     pitch bend           0xE0+C       range (LSB)      range (MSB)
-     system               0xF0+C       manufacturer     model
-     -------------------------------------------------------------------
-     C is the channel number, from 0 to 15;
-     -------------------------------------------------------------------
-     source:
-     http://ftp.ec.vanderbilt.edu/computermusic/musc216site/MIDI.Commands.html
+	 MIDI COMMANDS
+	 -------------------------------------------------------------------
+	 name                 status      param 1          param 2
+	 -------------------------------------------------------------------
+	 note off             0x80+C       key #            velocity
+	 note on              0x90+C       key #            velocity
+	 poly key pressure    0xA0+C       key #            pressure value
+	 control change       0xB0+C       control #        control value
+	 program change       0xC0+C       program #        --
+	 mono key pressure    0xD0+C       pressure value   --
+	 pitch bend           0xE0+C       range (LSB)      range (MSB)
+	 system               0xF0+C       manufacturer     model
+	 -------------------------------------------------------------------
+	 C is the channel number, from 0 to 15;
+	 -------------------------------------------------------------------
+	 source:
+	 http://ftp.ec.vanderbilt.edu/computermusic/musc216site/MIDI.Commands.html
 
-     In this program the pitch bend range will be transmitter as
-     one single 8-bit number. So the end result is that MIDI commands
-     will be transmitted as 3 bytes, starting with the operation byte:
+	 In this program the pitch bend range will be transmitter as
+	 one single 8-bit number. So the end result is that MIDI commands
+	 will be transmitted as 3 bytes, starting with the operation byte:
 
-     buf[0] --> operation/channel
-     buf[1] --> param1
-     buf[2] --> param2 (param2 not transmitted on program change or key press)
+	 buf[0] --> operation/channel
+	 buf[1] --> param1
+	 buf[2] --> param2 (param2 not transmitted on program change or key press)
 	*/
 
 	snd_seq_event_t ev;
@@ -290,46 +309,47 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 	param1 = buf[1];
 	param2 = buf[2];
 
-	switch (operation) {
+	switch (operation)
+	{
 	case 0x80:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x %02x\tNote off\t\t%02u %03u %03u\n",
-			       buf[0], buf[1], buf[2], channel, param1, param2);
+				   buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_noteoff(&ev, channel, param1, param2);
 		break;
 
 	case 0x90:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x %02x\tNote on\t\t\t%02u %03u %03u\n",
-			       buf[0], buf[1], buf[2], channel, param1, param2);
+				   buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_noteon(&ev, channel, param1, param2);
 		break;
 
 	case 0xA0:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x %02x\tPolyphonic pressure\t%02u %03u %03u\n",
-			       buf[0], buf[1], buf[2], channel, param1, param2);
+				   buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_keypress(&ev, channel, param1, param2);
 		break;
 
 	case 0xB0:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x %02x\tController change\t%02u %03u %03u\n",
-			       buf[0], buf[1], buf[2], channel, param1, param2);
+				   buf[0], buf[1], buf[2], channel, param1, param2);
 		snd_seq_ev_set_controller(&ev, channel, param1, param2);
 		break;
 
 	case 0xC0:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x\t\tProgram change\t\t%02u %03u\n",
-			       buf[0], buf[1], channel, param1);
+				   buf[0], buf[1], channel, param1);
 		snd_seq_ev_set_pgmchange(&ev, channel, param1);
 		break;
 
 	case 0xD0:
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x\t\tChannel pressure\t%02u %03u\n",
-			       buf[0], buf[1], channel, param1);
+				   buf[0], buf[1], channel, param1);
 		snd_seq_ev_set_chanpress(&ev, channel, param1);
 		break;
 
@@ -337,14 +357,15 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 		param1 = (param1 & 0x7F) + ((param2 & 0x7F) << 7);
 		if (!arguments.silent && arguments.verbose)
 			printf("Serial\t%02x %02x %02x\tPitch bend\t\t%02u %05i\n",
-			       buf[0], buf[1], buf[2], channel, param1);
+				   buf[0], buf[1], buf[2], channel, param1);
 		snd_seq_ev_set_pitchbend(
 			&ev, channel,
 			param1 - 8192); // in alsa MIDI we want signed int
 		break;
 
 	case 0xF0:
-		switch (buf[0]) {
+		switch (buf[0])
+		{
 			/* System messages */
 
 			/* SysEx not implemented yet! */
@@ -353,8 +374,8 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			(&ev)->type = SND_SEQ_EVENT_QFRAME;
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x %02x\t\tMTC Quarter Frame\t%01u %02u\n",
-				       buf[0], buf[1], (param1 & 0x70) >> 4,
-				       param1 & 0x0F);
+					   buf[0], buf[1], (param1 & 0x70) >> 4,
+					   param1 & 0x0F);
 			ev.data.control.value = param1;
 			break;
 
@@ -363,7 +384,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			(&ev)->type = SND_SEQ_EVENT_SONGPOS;
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x %02x %02x\tSong Position\t\t%05i\n",
-				       buf[0], buf[1], buf[2], param1);
+					   buf[0], buf[1], buf[2], param1);
 			ev.data.control.value = param1;
 			break;
 
@@ -371,7 +392,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			(&ev)->type = SND_SEQ_EVENT_SONGSEL;
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x %02x\t\tSong Select\t\t%03u\n",
-				       buf[0], buf[1], param1);
+					   buf[0], buf[1], param1);
 			ev.data.control.value = param1;
 			break;
 		case 0xF6:
@@ -379,7 +400,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x\t\tTune Request\n",
-				       buf[0]);
+					   buf[0]);
 			break;
 
 			/* Realtime messages */
@@ -417,7 +438,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x\t\tActive Sensing\n",
-				       buf[0]);
+					   buf[0]);
 			break;
 
 		case 0xFF:
@@ -425,7 +446,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 			snd_seq_ev_set_fixed(&ev);
 			if (!arguments.silent && arguments.verbose)
 				printf("Serial\t%02x\t\tSystem Reset\n",
-				       buf[0]);
+					   buf[0]);
 			break;
 		}
 		break;
@@ -433,7 +454,7 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 	default:
 		if (!arguments.silent)
 			printf("0x%x Unknown MIDI cmd   %03u %03u %03u\n",
-			       operation, channel, param1, param2);
+				   operation, channel, param1, param2);
 		break;
 	}
 
@@ -444,13 +465,16 @@ void parse_midi_command(snd_seq_t *seq, int port_out_id, unsigned char *buf)
 void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 {
 	snd_seq_event_t *ev;
-	unsigned char bytes[] = { 0x00, 0x00, 0xFF };
+	unsigned char bytes[] = {0x00, 0x00, 0xFF};
 
-	do {
-		
-		if (snd_seq_event_input(seq_handle, &ev) > 0) {
-			
-			switch (ev->type) {
+	do
+	{
+
+		if (snd_seq_event_input(seq_handle, &ev) > 0)
+		{
+
+			switch (ev->type)
+			{
 			case SND_SEQ_EVENT_NOTEOFF:
 				bytes[0] = 0x80 + ev->data.control.channel;
 				bytes[1] = ev->data.note.note;
@@ -610,8 +634,9 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 				break;
 
 			default:
-				if (!arguments.silent) {
-					printf("ALSA\t\t\tUnsupported message\t%i\n",ev->type);
+				if (!arguments.silent)
+				{
+					printf("ALSA\t\t\tUnsupported message\t%i\n", ev->type);
 					break;
 				}
 			}
@@ -619,10 +644,11 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 			snd_seq_free_event(ev);
 
 			bytes[1] = (bytes[1] & 0x7F);
-			
+
 			int r = 0;
 
-			switch (ev->type) {
+			switch (ev->type)
+			{
 			case SND_SEQ_EVENT_TUNE_REQUEST:
 			case SND_SEQ_EVENT_CLOCK:
 			case SND_SEQ_EVENT_START:
@@ -648,7 +674,7 @@ void write_midi_action_to_serial_port(snd_seq_t *seq_handle)
 				write(serial, bytes, 3);
 				break;
 			}
-		} 
+		}
 	} while (snd_seq_event_input_pending(seq_handle, 0) > 0);
 }
 
@@ -664,10 +690,12 @@ void *read_midi_from_alsa(void *seq)
 	pfd = (struct pollfd *)alloca(npfd * sizeof(struct pollfd));
 	snd_seq_poll_descriptors(seq_handle, pfd, npfd, POLLIN);
 
-	//printf("%lu\n",snd_seq_get_input_buffer_size(seq_handle));
+	// printf("%lu\n",snd_seq_get_input_buffer_size(seq_handle));
 
-	while (run) {
-		if (poll(pfd, npfd, 100) > 0) {
+	while (run)
+	{
+		if (poll(pfd, npfd, 100) > 0)
+		{
 			write_midi_action_to_serial_port(seq_handle);
 		}
 	}
@@ -684,12 +712,14 @@ void *read_midi_from_serial_port(void *seq)
 
 	i = 0;
 
-	while (run) {
+	while (run)
+	{
 		read(serial, &input, 1);
 
-		if (arguments.printonly) {
+		if (arguments.printonly)
+		{
 			/* Super-debug mode: Only print to screen whatever
-                 comes through the serial port. */
+				 comes through the serial port. */
 			printf("%x\t", (int)input & 0xFF);
 			fflush(stdout);
 			continue;
@@ -697,29 +727,34 @@ void *read_midi_from_serial_port(void *seq)
 
 		/* http://midi.teragonaudio.com/tech/midispec/run.htm */
 
-		if (input >> 7 != 0) {
+		if (input >> 7 != 0)
+		{
 			/* Status byte received. */
 
-			if (input >= 0xF8) {
+			if (input >= 0xF8)
+			{
 				/* Realtime category status,
 				   can be interspersed with another message. */
 				parse_midi_command(seq, port_out_id, &input);
-			} else {
+			}
+			else
+			{
 				/* System Common or Voice category status. */
 				buf[0] = input;
 				i = 1;
 			}
-
-		} else if (i > 0) {
+		}
+		else if (i > 0)
+		{
 			/* Data byte was received. */
 			buf[i] = input;
 			i++;
 		}
 
 		/* Print comment message (the ones that start with 0xFF 0x00 0x00
-       This is leftovers from early ttyMIDI version and not following MIDI
-       specs. Will comment this out for now and think if it would be somehow
-       implemented without violating MIDI specs. */
+	   This is leftovers from early ttyMIDI version and not following MIDI
+	   specs. Will comment this out for now and think if it would be somehow
+	   implemented without violating MIDI specs. */
 		//    if (buf[0] == (char)0xFF && buf[1] == (char)0x00 && buf[2] ==
 		//    (char)0x00) {
 		//      read(serial, buf, 1);
@@ -741,22 +776,30 @@ void *read_midi_from_serial_port(void *seq)
 		//      fflush(stdout);
 		//    }
 
-		if (i > 0) {
+		if (i > 0)
+		{
 			int d = dataBits(buf[0]);
 
-			if (d < 0) {
-				if (!arguments.silent) {
+			if (d < 0)
+			{
+				if (!arguments.silent)
+				{
 					printf("Serial\t%02x\t\tUnsupported MIDI message\n",
-					       buf[0]);
+						   buf[0]);
 				}
 				i = 0;
-			} else if (d < i) {
+			}
+			else if (d < i)
+			{
 				/* A full (non Realtime) MIDI message received. */
 				parse_midi_command(seq, port_out_id, buf);
-				if (buf[0] < 0xF0) {
+				if (buf[0] < 0xF0)
+				{
 					/* Voice category message */
 					i = 1; // running status
-				} else {
+				}
+				else
+				{
 					/* System common message */
 					i = 0; // no running status, new status required
 				}
@@ -789,7 +832,8 @@ int main(int argc, char **argv)
 
 	serial = open(arguments.serialdevice, O_RDWR | O_NOCTTY);
 
-	if (serial < 0) {
+	if (serial < 0)
+	{
 		perror(arguments.serialdevice);
 		exit(-1);
 	}
@@ -809,7 +853,18 @@ int main(int argc, char **argv)
 		CREAD    : enable receiving characters
 	*/
 	newtio.c_cflag =
-		arguments.baudrate | CS8 | CLOCAL | CREAD ; // | CRTSCTS; // removed
+		arguments.baudrate | CS8 | CLOCAL | CREAD; // | CRTSCTS; // removed
+	if (arguments.alt_baudrate != 0)
+	{
+		struct serial_struct sermez;
+		if (ioctl(serial, TIOCGSERIAL, &sermez))
+			return 0;
+		sermez.flags &= ~ASYNC_SPD_MASK;
+		sermez.flags |= ASYNC_SPD_CUST;
+		sermez.custom_divisor = (sermez.baud_base) / (arguments.alt_baudrate);
+		if (ioctl(serial, TIOCSSERIAL, &sermez))
+			return 0;
+	}
 
 	/*
 		IGNPAR  : ignore bytes with parity errors
@@ -830,7 +885,7 @@ int main(int argc, char **argv)
 
 	/*	set up: we'll be reading 4 bytes at a time. (?) */
 	newtio.c_cc[VTIME] = 0; /* inter-character timer unused */
-	newtio.c_cc[VMIN] = 1; /* blocking read until n character arrives */
+	newtio.c_cc[VMIN] = 1;	/* blocking read until n character arrives */
 
 	/*	now clean the modem line and activate the settings for the port */
 	tcflush(serial, TCIFLUSH);
@@ -841,9 +896,10 @@ int main(int argc, char **argv)
 	//	ser_info.flags |= ASYNC_LOW_LATENCY;
 	//	ioctl(serial, TIOCSSERIAL, &ser_info);
 
-	if (arguments.printonly) {
+	if (arguments.printonly)
+	{
 		printf("Super debug mode: Only printing the signal to screen. Nothing "
-		       "else.\n");
+			   "else.\n");
 	}
 
 	/*	read commands */
@@ -853,18 +909,19 @@ int main(int argc, char **argv)
 	int iret1, iret2;
 	run = TRUE;
 	iret1 = pthread_create(&midi_out_thread, NULL, read_midi_from_alsa,
-			       (void *)seq);
+						   (void *)seq);
 
 	/*	And also thread for polling serial data. As serial is currently read in
-     	blocking mode, by this we can enable ctrl+c quiting and avoid zombie
-     	alsa ports when killing app with ctrl+z */
+		blocking mode, by this we can enable ctrl+c quiting and avoid zombie
+		alsa ports when killing app with ctrl+z */
 
 	iret2 = pthread_create(&midi_in_thread, NULL,
-			       read_midi_from_serial_port, (void *)seq);
+						   read_midi_from_serial_port, (void *)seq);
 	signal(SIGINT, exit_cli);
 	signal(SIGTERM, exit_cli);
 
-	while (run) {
+	while (run)
+	{
 		sleep(100);
 	}
 
